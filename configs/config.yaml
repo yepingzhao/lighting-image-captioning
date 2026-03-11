@@ -1,0 +1,80 @@
+# Image Captioning Configuration
+# LightningCLI compatible configuration file
+#
+# Usage:
+#   python main.py fit --config configs/config.yaml
+#   python main.py fit --config configs/config.yaml --model.emb_dim=768
+#   python main.py test --config configs/config.yaml --ckpt_path checkpoints/best.ckpt
+
+# Model configuration (ImageCaptioningLitModule)
+model:
+  vocab_size: 0  # Will be inferred from datamodule
+  emb_dim: 512
+  attention_dim: 512
+  decoder_dim: 512
+  encoder_dim: 2048
+  dropout: 0.5
+  encoder_lr: 0.0001
+  decoder_lr: 0.0004
+  alpha_c: 1.0
+  fine_tune_encoder: false
+  word_map_path: null  # Will be inferred from datamodule
+
+# Data configuration (CaptionDataModule)
+data:
+  data_folder: /home/zhaoyeping/workspace-data/coco2014
+  data_name: coco_5_cap_per_img_5_min_word_freq
+  batch_size: 64
+  num_workers: 8
+  pin_memory: true
+
+# Trainer configuration
+trainer:
+  max_epochs: 1
+  accelerator: auto
+  devices: 1
+  precision: 32
+  gradient_clip_val: 5.0
+  accumulate_grad_batches: 1
+  enable_progress_bar: true
+  enable_model_summary: true
+  deterministic: false
+  log_every_n_steps: 100
+
+  # Logger configuration
+  logger:
+    class_path: pytorch_lightning.loggers.TensorBoardLogger
+    init_args:
+      save_dir: logs
+      name: image_captioning
+      version: null
+
+  # Callbacks
+  callbacks:
+    # Model Checkpoint
+    - class_path: pytorch_lightning.callbacks.ModelCheckpoint
+      init_args:
+        dirpath: checkpoints
+        filename: checkpoint_{epoch:02d}
+        save_top_k: 1
+        monitor: val/bleu4
+        mode: max
+        save_last: true
+        verbose: true
+
+    # Early Stopping
+    - class_path: pytorch_lightning.callbacks.EarlyStopping
+      init_args:
+        monitor: val/bleu4
+        min_delta: 0.001
+        patience: 10
+        mode: max
+        verbose: true
+
+    # Learning Rate Monitor
+    - class_path: pytorch_lightning.callbacks.LearningRateMonitor
+      init_args:
+        logging_interval: epoch
+
+# Seed for reproducibility
+seed_everything: 42
